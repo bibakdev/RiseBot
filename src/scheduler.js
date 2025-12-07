@@ -72,7 +72,7 @@ export function initCronJobs(bot) {
         }
 
         // ++++++ بخش جدید: تولید و ارسال رتبه‌بندی ++++++
-        const rankings = getTodaysRanking();
+        const rankings = await getTodaysRanking();
 
         const dateHeader = new Intl.DateTimeFormat('fa-IR', {
           timeZone: TIMEZONE,

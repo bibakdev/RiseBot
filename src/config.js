@@ -20,3 +20,5 @@ export const CHALLENGE_START_HOUR =
   process.env.CHALLENGE_START_HOUR || '30 0 * * *'; // مثال
 export const CHALLENGE_END_HOUR =
   process.env.CHALLENGE_END_HOUR || '30 4 * * *'; // مثال
+
+export const MONGO_URL = process.env.MONGO_URL;

@@ -41,19 +41,19 @@ export function setupHandlers(bot) {
   // });
 
   // دستور دستی
-  bot.command('start_challenge', async (ctx) => {
-    try {
-      await bot.telegram.sendMessage(GROUP_CHAT_ID, '☀️ چالش بیداری (دستی)!', {
-        message_thread_id: TOPIC_ID,
-        ...Markup.inlineKeyboard([
-          Markup.button.callback('✅ من بیدارم', 'im_awake')
-        ])
-      });
-      console.log('پیام دستی ارسال شد.');
-    } catch (e) {
-      console.log(e);
-    }
-  });
+  // bot.command('start_challenge', async (ctx) => {
+  //   try {
+  //     await bot.telegram.sendMessage(GROUP_CHAT_ID, '☀️ چالش بیداری (دستی)!', {
+  //       message_thread_id: TOPIC_ID,
+  //       ...Markup.inlineKeyboard([
+  //         Markup.button.callback('✅ من بیدارم', 'im_awake')
+  //       ])
+  //     });
+  //     console.log('پیام دستی ارسال شد.');
+  //   } catch (e) {
+  //     console.log(e);
+  //   }
+  // });
 
   // 1. دستور مشاهده لیست تمام شرکت‌کنندگان (فقط ادمین)
   bot.command('users', async (ctx) => {
@@ -61,7 +61,7 @@ export function setupHandlers(bot) {
       return ctx.reply('⛔️ شما دسترسی به این دستور را ندارید.');
     }
 
-    const users = getAllParticipants();
+    const users = await getAllParticipants();
 
     if (users.length === 0) {
       return ctx.reply('هنوز هیچکس در چالش شرکت نکرده است.');
@@ -95,7 +95,7 @@ export function setupHandlers(bot) {
       const targetUserId = parseInt(ctx.match[1]);
 
       // دریافت رکوردها
-      const records = getUserHistory(targetUserId);
+      const records = await getUserHistory(targetUserId);
 
       if (records.length === 0) {
         return ctx.reply('📭 هیچ رکوردی یافت نشد.');
@@ -127,7 +127,7 @@ export function setupHandlers(bot) {
     const userId = ctx.from.id;
 
     // +++++ 1. بررسی تکراری بودن کاربر +++++
-    if (hasUserRegisteredToday(userId)) {
+    if (await hasUserRegisteredToday(userId)) {
       // اگر امروز ثبت کرده باشد، همینجا متوقف می‌شویم
       return ctx.answerCbQuery(
         '⛔️ شما امروز ساعت بیداری خود را ثبت کرده‌اید!',
@@ -171,7 +171,7 @@ export function setupHandlers(bot) {
       // +++++ (اختیاری) لایه محافظتی دوم +++++
       // اگر کاربر دکمه را زد، سوال گرفت، اما قبل از جواب دادن،
       // با یک اکانت دیگه یا روشی دیگه ثبت کرد، اینجا دوباره چک میکنیم
-      if (hasUserRegisteredToday(userId)) {
+      if (await hasUserRegisteredToday(userId)) {
         pendingAnswers.delete(userId);
         return ctx.reply('⚠️ شما امروز رکورد خود را ثبت کرده‌اید.');
       }
@@ -187,7 +187,7 @@ export function setupHandlers(bot) {
           formattedDate: timeData.formatted
         };
 
-        saveRecord(record);
+        await saveRecord(record);
         pendingAnswers.delete(userId);
 
         await ctx.reply(`✅ آفرین! ساعت بیداریت ثبت شد: ${timeData.timeOnly}`);

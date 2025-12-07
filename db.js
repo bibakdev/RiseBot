@@ -1,0 +1,26 @@
+// db.js
+import mongoose from 'mongoose';
+import { MONGO_URI } from './config.js';
+
+// 1. اتصال به دیتابیس
+export async function connectDB() {
+  try {
+    await mongoose.connect(MONGO_URI);
+    console.log('✅ به دیتابیس MongoDB متصل شدیم.');
+  } catch (error) {
+    console.error('❌ خطا در اتصال به دیتابیس:', error);
+    process.exit(1);
+  }
+}
+
+// 2. تعریف طرح (Schema) رکوردها
+const recordSchema = new mongoose.Schema({
+  userId: { type: Number, required: true },
+  name: { type: String, required: true },
+  timestamp: { type: String, required: true }, // زمان ISO
+  formattedDate: { type: String, required: true }, // تاریخ شمسی
+  createdAt: { type: Date, default: Date.now } // زمان ثبت در دیتابیس
+});
+
+// 3. ساخت مدل
+export const RecordModel = mongoose.model('WakeUpRecord', recordSchema);

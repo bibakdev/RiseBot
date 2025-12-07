@@ -3,6 +3,7 @@ import express from 'express'; // اضافه شد
 import { BOT_TOKEN } from './config.js';
 import { initCronJobs } from './scheduler.js';
 import { setupHandlers } from './handlers.js';
+import { connectDB } from './db.js';
 
 // --- بخش جدید برای Render ---
 const app = express();
@@ -18,12 +19,16 @@ app.listen(PORT, () => {
 // ---------------------------
 
 const bot = new Telegraf(BOT_TOKEN);
-setupHandlers(bot);
-initCronJobs(bot);
+(async () => {
+  // الف) اتصال به دیتابیس
+  await connectDB();
 
-bot.launch().then(() => {
-  console.log('🚀 ربات تلگرام متصل شد');
-});
+  // ب) راه‌اندازی ربات
+  setupHandlers(bot);
+  initCronJobs(bot);
+
+  bot.launch().then(() => console.log('🚀 ربات متصل شد'));
+})();
 
 // هندل کردن بستن برنامه
 process.once('SIGINT', () => bot.stop('SIGINT'));
