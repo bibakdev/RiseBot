@@ -1,6 +1,6 @@
 // db.js
 import mongoose from 'mongoose';
-import { MONGO_URI } from './config.js';
+import { MONGO_URL } from './config.js';
 
 // 1. اتصال به دیتابیس
 export async function connectDB() {
