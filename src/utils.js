@@ -17,15 +17,28 @@ export function saveRecord(newRecord) {
 // تابع گرفتن تاریخ و ساعت فرمت شده تهران
 export function getTehranTime() {
   const now = new Date();
-  const formatted = new Intl.DateTimeFormat('fa-IR', {
+  const fullFormatter = new Intl.DateTimeFormat('fa-IR', {
     timeZone: 'Asia/Tehran',
-    dateStyle: 'full',
-    timeStyle: 'medium'
-  }).format(now);
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false // فرمت ۲۴ ساعته
+  });
+
+  const timeFormatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Tehran',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false // فرمت ۲۴ ساعته
+  });
 
   return {
     iso: now.toISOString(),
-    formatted: formatted,
-    timeOnly: formatted.split(' ')[1] // فقط ساعت
+    formatted: fullFormatter.format(now), // زمان کامل شمسی
+    timeOnly: timeFormatter.format(now) // فقط ساعت دقیق (تهران)
   };
 }

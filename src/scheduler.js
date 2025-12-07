@@ -9,7 +9,7 @@ let endMessageId = null;
 export function initCronJobs(bot) {
   // --- 1. زمان‌بندی شروع چالش (مثلا 04:00) ---
   cron.schedule(
-    '11 20 * * *',
+    '33 20 * * *',
     async () => {
       try {
         console.log('🔄 نوبت شروع چالش رسید...');
@@ -48,7 +48,7 @@ export function initCronJobs(bot) {
 
   // --- 2. زمان‌بندی پایان چالش (مثلا 08:00) ---
   cron.schedule(
-    '12 20 * * *',
+    '34 20 * * *',
     async () => {
       try {
         console.log('🛑 نوبت پایان چالش رسید...');
