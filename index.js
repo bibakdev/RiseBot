@@ -26,40 +26,92 @@ const LOG_FILE = 'wake_up_log.json';
 // شناسه گروهی که می‌خواهید پیام در آن ارسال شود (عدد منفی برای گروه‌ها)
 const GROUP_CHAT_ID = -1003469425296;
 const TOPIC_ID = 77;
-// تنظیم زمان: هر روز ساعت 06:00 صبح
+
+// *** متغیر جدید برای ذخیره آیدی پیامی که ارسال شده ***
+let lastMessageId = null;
+
+// ==========================================
+// 1. زمان‌بندی ارسال پیام (شروع چالش)
+// ==========================================
+// مثلا تنظیم شده برای ساعت 18:27 (طبق کد شما)
 cron.schedule(
-  '0 6 * * *',
-  () => {
-    bot.telegram
-      .sendMessage(
+  '21 19 * * *',
+  async () => {
+    try {
+      // پیام را ارسال می‌کنیم و نتیجه را در متغیر sentMessage می‌ریزیم
+      const sentMessage = await bot.telegram.sendMessage(
         GROUP_CHAT_ID,
-        '☀️ صبح بخیر! چالش بیداری شروع شد.\nروی دکمه زیر بزن:',
+        '☀️ صبح بخیر! چالش بیداری شروع شد.(زمان شروع و پایان چالش از 4 صبح تا 8 صبح)\nروی دکمه زیر بزن:',
         {
-          message_thread_id: TOPIC_ID, // <--- این خط پیام را به تاپیک می‌برد
+          message_thread_id: TOPIC_ID,
           ...Markup.inlineKeyboard([
-            // <--- این سه نقطه (...) خیلی مهم است
             Markup.button.callback('✅ من بیدارم', 'im_awake')
           ])
         }
-      )
-      .catch((e) => console.log('خطا در ارسال زمان‌بندی:', e.message));
+      );
+
+      // آیدی پیام را ذخیره می‌کنیم تا بعداً بتوانیم پاکش کنیم
+      lastMessageId = sentMessage.message_id;
+      console.log(`✅ پیام چالش ارسال شد. ID: ${lastMessageId}`);
+    } catch (error) {
+      console.log('خطا در ارسال پیام زمان‌بندی:', error.message);
+    }
+  },
+  { timezone: 'Asia/Tehran' }
+);
+
+// ==========================================
+// 2. زمان‌بندی حذف پیام (پایان چالش)
+// ==========================================
+// مثال: تنظیم شده برای ساعت 19:00 (دقیقه 0، ساعت 19)
+// زمان دلخواه خود را اینجا تنظیم کنید
+cron.schedule(
+  '22 19 * * *',
+  async () => {
+    if (lastMessageId) {
+      try {
+        // دستور حذف پیام
+        await bot.telegram.deleteMessage(GROUP_CHAT_ID, lastMessageId);
+        console.log(`🗑️ پیام چالش (ID: ${lastMessageId}) پاک شد.`);
+
+        // متغیر را خالی می‌کنیم
+        lastMessageId = null;
+
+        // (اختیاری) ارسال پیام پایان چالش
+        await bot.telegram.sendMessage(
+          GROUP_CHAT_ID,
+          '⛔️ زمان چالش بیداری تمام شد! (4 صبح چالش شروع میشه منتظر باش ♥)',
+          { message_thread_id: TOPIC_ID }
+        );
+      } catch (error) {
+        console.log('خطا در حذف پیام:', error.message);
+      }
+    } else {
+      console.log('⚠️ پیامی برای حذف وجود ندارد (شاید ربات ریست شده است).');
+    }
   },
   { timezone: 'Asia/Tehran' }
 );
 
 // دستور برای شروع چالش (می‌توانید این را به کرون‌جاب متصل کنید تا خودکار شود)
-bot.command('start_challenge', (ctx) => {
-  // به جای ctx.reply از sendMessage استفاده می‌کنیم تا حتما به تاپیک برود
-  bot.telegram.sendMessage(
-    GROUP_CHAT_ID,
-    '☀️ چالش بیداری (دستی)!\n\nاگر بیداری همین الان روی دکمه زیر کلیک کن:',
-    {
-      message_thread_id: TOPIC_ID, // ارسال اجباری به تاپیک
-      ...Markup.inlineKeyboard([
-        Markup.button.callback('✅ من بیدارم', 'im_awake')
-      ])
-    }
-  );
+bot.command('start_challenge', async (ctx) => {
+  try {
+    // اینجا هم آیدی را ذخیره می‌کنیم که اگر دستی زدیم، کرون‌جاب پاک‌کننده بتواند آن را پاک کند
+    const msg = await bot.telegram.sendMessage(
+      GROUP_CHAT_ID,
+      '☀️ چالش بیداری (دستی)!\n\nاگر بیداری همین الان روی دکمه زیر کلیک کن:',
+      {
+        message_thread_id: TOPIC_ID,
+        ...Markup.inlineKeyboard([
+          Markup.button.callback('✅ من بیدارم', 'im_awake')
+        ])
+      }
+    );
+    lastMessageId = msg.message_id; // ذخیره برای حذف خودکار
+    console.log('پیام دستی ارسال و ذخیره شد.');
+  } catch (e) {
+    console.log(e);
+  }
 });
 
 // هندل کردن کلیک روی دکمه
@@ -105,9 +157,8 @@ function saveRecord(newRecord) {
 }
 
 // راه‌اندازی ربات
-bot.launch().then(() => {
-  console.log('✅ ربات متصل شد و آماده ارسال به تاپیک است.');
-});
+bot.launch();
+console.log('✅ ربات متصل شد و آماده ارسال به تاپیک است.');
 
 // هندل کردن بستن برنامه با Ctrl+C
 process.once('SIGINT', () => bot.stop('SIGINT'));
