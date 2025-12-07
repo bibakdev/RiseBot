@@ -74,11 +74,18 @@ export function initCronJobs(bot) {
         // ++++++ بخش جدید: تولید و ارسال رتبه‌بندی ++++++
         const rankings = getTodaysRanking();
 
+        const dateHeader = new Intl.DateTimeFormat('fa-IR', {
+          timeZone: TIMEZONE,
+          weekday: 'long', // مثل: یکشنبه
+          day: 'numeric', // مثل: ۱۷
+          month: 'long' // مثل: آذر
+        }).format(new Date());
+
         let rankingText = '';
         if (rankings.length === 0) {
-          rankingText = '😔 امروز هیچکس در چالش شرکت نکرد!';
+          rankingText = `😔 امروز (${dateHeader}) هیچکس در چالش شرکت نکرد!`;
         } else {
-          rankingText = '🏆 **رتبه‌بندی سحرخیزان امروز:**\n\n';
+          rankingText = `🏆 **رتبه‌بندی سحرخیزان امروز ${dateHeader}:**\n\n`;
 
           rankings.forEach((record, index) => {
             // استخراج ساعت از تاریخ فرمت شده (قسمت دوم رشته)

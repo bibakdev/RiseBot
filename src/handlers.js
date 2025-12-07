@@ -14,6 +14,32 @@ import {
 const pendingAnswers = new Map();
 
 export function setupHandlers(bot) {
+  // ++++++ شروع کد دریافت آیدی (موقتی) ++++++
+
+  // bot.on('message', (ctx, next) => {
+  //   // فقط اگر پیام در گروه باشد لاگ بگیرد (اختیاری)
+  //   if (ctx.chat.type === 'group' || ctx.chat.type === 'supergroup') {
+  //     console.log('--------------------------------------------------');
+  //     console.log('🔻 پیام جدید دریافت شد!');
+  //     console.log(`📌 نام گروه: ${ctx.chat.title}`);
+  //     console.log(`🆔 آیدی گروه (GROUP_CHAT_ID): ${ctx.chat.id}`);
+
+  //     // بررسی تاپیک
+  //     if (ctx.message.message_thread_id) {
+  //       console.log(
+  //         `🔢 آیدی تاپیک (Topic ID): ${ctx.message.message_thread_id}`
+  //       );
+  //     } else {
+  //       console.log('❌ این پیام در تاپیک خاصی نیست (General).');
+  //     }
+  //     console.log('--------------------------------------------------');
+  //   }
+
+  //   // تابع next باعث می‌شود ربات روی این دستور متوقف نشود
+  //   // و بقیه دستورات (مثل دکمه‌ها و متن‌ها) هم کار کنند
+  //   next();
+  // });
+
   // دستور دستی
   bot.command('start_challenge', async (ctx) => {
     try {
