@@ -27,21 +27,39 @@ const LOG_FILE = 'wake_up_log.json';
 const GROUP_CHAT_ID = -1003469425296;
 const TOPIC_ID = 77;
 
-// *** متغیر جدید برای ذخیره آیدی پیامی که ارسال شده ***
-let lastMessageId = null;
+// ========================================================
+// 💾 متغیرهای حافظه (برای نگهداری آیدی پیام‌ها)
+// ========================================================
+let startMessageId = null; // آیدی پیام دکمه‌دار (شروع)
+let endMessageId = null; // آیدی پیام متن خالی (پایان)
 
-// ==========================================
-// 1. زمان‌بندی ارسال پیام (شروع چالش)
-// ==========================================
-// مثلا تنظیم شده برای ساعت 18:27 (طبق کد شما)
+// ========================================================
+// 1️⃣ زمان‌بندی شروع چالش (مثلاً 04:00 صبح)
+// وظیفه: پاک کردن پیام پایان قبلی + ارسال پیام شروع جدید
+// ========================================================
 cron.schedule(
-  '21 19 * * *',
+  '33 19 * * *',
   async () => {
     try {
-      // پیام را ارسال می‌کنیم و نتیجه را در متغیر sentMessage می‌ریزیم
+      console.log('🔄 نوبت شروع چالش رسید...');
+
+      // الف) اگر پیام "پایان چالش" از قبل مانده، پاکش کن
+      if (endMessageId) {
+        try {
+          await bot.telegram.deleteMessage(GROUP_CHAT_ID, endMessageId);
+          console.log('🗑️ پیام "پایان چالش" قبلی پاک شد.');
+        } catch (e) {
+          console.log(
+            '⚠️ نتوانستم پیام پایان قبلی را پاک کنم (شاید دستی پاک شده).'
+          );
+        }
+        endMessageId = null; // صفر کردن متغیر
+      }
+
+      // ب) ارسال پیام "شروع چالش"
       const sentMessage = await bot.telegram.sendMessage(
         GROUP_CHAT_ID,
-        '☀️ صبح بخیر! چالش بیداری شروع شد.(زمان شروع و پایان چالش از 4 صبح تا 8 صبح)\nروی دکمه زیر بزن:',
+        '☀️ صبح بخیر! چالش بیداری شروع شد.\n(زمان شروع و پایان چالش از 4 صبح تا 8 صبح)\nروی دکمه زیر بزن:',
         {
           message_thread_id: TOPIC_ID,
           ...Markup.inlineKeyboard([
@@ -50,53 +68,59 @@ cron.schedule(
         }
       );
 
-      // آیدی پیام را ذخیره می‌کنیم تا بعداً بتوانیم پاکش کنیم
-      lastMessageId = sentMessage.message_id;
-      console.log(`✅ پیام چالش ارسال شد. ID: ${lastMessageId}`);
+      // ج) ذخیره آیدی پیام شروع
+      startMessageId = sentMessage.message_id;
+      console.log(`✅ پیام شروع ارسال شد. ID: ${startMessageId}`);
     } catch (error) {
-      console.log('خطا در ارسال پیام زمان‌بندی:', error.message);
+      console.log('❌ خطا در پروسه شروع چالش:', error.message);
     }
   },
   { timezone: 'Asia/Tehran' }
 );
 
-// ==========================================
-// 2. زمان‌بندی حذف پیام (پایان چالش)
-// ==========================================
-// مثال: تنظیم شده برای ساعت 19:00 (دقیقه 0، ساعت 19)
-// زمان دلخواه خود را اینجا تنظیم کنید
+// ========================================================
+// 2️⃣ زمان‌بندی پایان چالش (مثلاً 08:00 صبح)
+// وظیفه: پاک کردن پیام شروع + ارسال پیام پایان جدید
+// ========================================================
 cron.schedule(
-  '22 19 * * *',
+  '34 19 * * *',
   async () => {
-    if (lastMessageId) {
-      try {
-        // دستور حذف پیام
-        await bot.telegram.deleteMessage(GROUP_CHAT_ID, lastMessageId);
-        console.log(`🗑️ پیام چالش (ID: ${lastMessageId}) پاک شد.`);
+    try {
+      console.log('🛑 نوبت پایان چالش رسید...');
 
-        // متغیر را خالی می‌کنیم
-        lastMessageId = null;
-
-        // (اختیاری) ارسال پیام پایان چالش
-        await bot.telegram.sendMessage(
-          GROUP_CHAT_ID,
-          '⛔️ زمان چالش بیداری تمام شد! (4 صبح چالش شروع میشه منتظر باش ♥)',
-          { message_thread_id: TOPIC_ID }
-        );
-      } catch (error) {
-        console.log('خطا در حذف پیام:', error.message);
+      // الف) اگر پیام "شروع چالش" وجود دارد، پاکش کن
+      if (startMessageId) {
+        try {
+          await bot.telegram.deleteMessage(GROUP_CHAT_ID, startMessageId);
+          console.log('🗑️ پیام "شروع چالش" پاک شد.');
+        } catch (e) {
+          console.log('⚠️ نتوانستم پیام شروع را پاک کنم.');
+        }
+        startMessageId = null; // صفر کردن متغیر
       }
-    } else {
-      console.log('⚠️ پیامی برای حذف وجود ندارد (شاید ربات ریست شده است).');
+
+      // ب) ارسال پیام "پایان چالش"
+      const sentMessage = await bot.telegram.sendMessage(
+        GROUP_CHAT_ID,
+        '⛔️ زمان چالش بیداری تمام شد! (4 صبح چالش شروع میشه منتظر باش ♥)',
+        { message_thread_id: TOPIC_ID }
+      );
+
+      // ج) ذخیره آیدی پیام پایان (تا فردا صبح پاکش کنیم)
+      endMessageId = sentMessage.message_id;
+      console.log(`✅ پیام پایان ارسال شد. ID: ${endMessageId}`);
+    } catch (error) {
+      console.log('❌ خطا در پروسه پایان چالش:', error.message);
     }
   },
   { timezone: 'Asia/Tehran' }
 );
 
-// دستور برای شروع چالش (می‌توانید این را به کرون‌جاب متصل کنید تا خودکار شود)
+// --- دستور دستی (تست) ---
+// نکته: دستور دستی فقط پیام شروع را می‌فرستد و اگر پیام پایانی باشد پاکش نمی‌کند
+// مگر اینکه دستی کدش را اضافه کنید. اینجا ساده نگهش داشتم.
 bot.command('start_challenge', async (ctx) => {
   try {
-    // اینجا هم آیدی را ذخیره می‌کنیم که اگر دستی زدیم، کرون‌جاب پاک‌کننده بتواند آن را پاک کند
     const msg = await bot.telegram.sendMessage(
       GROUP_CHAT_ID,
       '☀️ چالش بیداری (دستی)!\n\nاگر بیداری همین الان روی دکمه زیر کلیک کن:',
@@ -107,7 +131,7 @@ bot.command('start_challenge', async (ctx) => {
         ])
       }
     );
-    lastMessageId = msg.message_id; // ذخیره برای حذف خودکار
+    startMessageId = msg.message_id;
     console.log('پیام دستی ارسال و ذخیره شد.');
   } catch (e) {
     console.log(e);
