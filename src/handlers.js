@@ -41,50 +41,41 @@ export function setupHandlers(bot) {
       return ctx.reply('هنوز هیچکس در چالش شرکت نکرده است.');
     }
 
-    // تغییرات شروع شد: استفاده از تگ‌های HTML
-    let message = '👥 <b>لیست کل شرکت‌کنندگان:</b>\n\n'; // <b> برای بولد کردن
+    // ساخت آرایه‌ای از دکمه‌ها برای هر کاربر
+    // متن دکمه: نام کاربر | دیتای دکمه: history_USERID
+    const userButtons = users.map((u) =>
+      Markup.button.callback(`${u.name} (${u.count})`, `history_${u.userId}`)
+    );
 
-    users.forEach((u, index) => {
-      message += `${index + 1}. ${u.name} (تعداد: ${u.count})\n`;
-      // <code> برای کپی شدن آیدی (مونواسپیس)
-      message += `🆔 history${u.name}: /history_${u.userId}\n\n`;
+    // ارسال پیام با کیبورد شیشه‌ای (2 ستونه برای زیبایی بیشتر)
+    await ctx.reply('👥 <b>برای مشاهده تاریخچه، روی نام کاربر کلیک کنید:</b>', {
+      parse_mode: 'HTML',
+      ...Markup.inlineKeyboard(userButtons, { columns: 2 })
     });
-
-    // parse_mode را به 'HTML' تغییر دهید
-    await ctx.reply(message, { parse_mode: 'HTML' });
   });
 
-  // 2. دستور تاریخچه (هوشمند: هم برای خود کاربر، هم برای ادمین)
-  // این پترن هم /history را میگیرد هم /history_123456 را
-  bot.hears(/^\/history(_(\d+))?(@\w+)?$/, async (ctx) => {
+  // 2. هندلر برای وقتی که روی دکمه اسم کاربر کلیک می‌شود
+  // این Regex الگوی history_عدد را تشخیص می‌دهد
+  bot.action(/^history_(\d+)$/, async (ctx) => {
     try {
-      const requesterId = ctx.from.id;
-      let targetUserId = requesterId; // پیش‌فرض: تاریخچه خودِ درخواست‌کننده
-
-      // اگر دستور آرگومان داشت (مثلاً /history_123456)
-      // ctx.match در Telegraf وقتی از regex استفاده میکنیم پر میشود
-      // ctx.match[2] شامل آن عدد آیدی است
-      const requestedIdParam = ctx.match[2];
-
-      if (requestedIdParam) {
-        // اگر کسی سعی کرد تاریخچه دیگری را ببیند، باید ادمین باشد
-        if (requesterId !== ADMIN_ID) {
-          return ctx.reply('⛔️ شما اجازه دیدن تاریخچه دیگران را ندارید.');
-        }
-        targetUserId = parseInt(requestedIdParam);
+      // فقط ادمین بتواند کلیک کند (اختیاری - اگر می‌خواهید همه ببینند این شرط را بردارید)
+      if (ctx.from.id !== ADMIN_ID) {
+        return ctx.answerCbQuery('⛔️ فقط ادمین می‌تواند تاریخچه را چک کند.', {
+          show_alert: true
+        });
       }
+
+      // گرفتن آیدی از دیتای دکمه (گروه اول regex)
+      const targetUserId = parseInt(ctx.match[1]);
 
       // دریافت رکوردها
       const records = getUserHistory(targetUserId);
 
       if (records.length === 0) {
-        return ctx.reply('📭 هیچ رکوردی برای این کاربر یافت نشد.');
+        return ctx.reply('📭 هیچ رکوردی یافت نشد.');
       }
 
-      // پیدا کردن نام کاربر برای نمایش در بالای پیام
-      // (چون ممکن است آیدی داده باشید، نام را از اولین رکورد برمی‌داریم)
       const targetName = records[0].name;
-
       let message = `📜 **تاریخچه بیداری (${targetName}):**\n\n`;
 
       records.forEach((rec, index) => {
@@ -94,10 +85,14 @@ export function setupHandlers(bot) {
         message += `🔹 **${index + 1}.** 🗓 ${datePart}  ➡️  ⏰ ${timePart}\n`;
       });
 
+      // ارسال نتیجه در گروه
       await ctx.reply(message, { parse_mode: 'Markdown' });
+
+      // بستن حالت لودینگ دکمه
+      await ctx.answerCbQuery();
     } catch (e) {
-      console.error('History Error:', e);
-      ctx.reply('❌ خطا در دریافت اطلاعات.');
+      console.error('History Button Error:', e);
+      ctx.answerCbQuery('❌ خطا');
     }
   });
 
