@@ -1,11 +1,11 @@
 // db.js
 import mongoose from 'mongoose';
-import { MONGO_URI } from './config.js';
+import { MONGO_URL } from './config.js';
 
 // 1. اتصال به دیتابیس
 export async function connectDB() {
   try {
-    await mongoose.connect(MONGO_URI);
+    await mongoose.connect(MONGO_URL);
     console.log('✅ به دیتابیس MongoDB متصل شدیم.');
   } catch (error) {
     console.error('❌ خطا در اتصال به دیتابیس:', error);
