@@ -100,3 +100,41 @@ export function getTodaysRanking() {
 
   return todayRecords;
 }
+
+// +++++ تابع جدید: لیست تمام شرکت‌کنندگان یکتا +++++
+export function getAllParticipants() {
+  const logs = getLogs();
+  const usersMap = new Map();
+
+  logs.forEach((record) => {
+    // اگر قبلاً بوده، تعدادش رو زیاد کن و اسمش رو آپدیت کن (برای هندل کردن تغییر نام)
+    if (usersMap.has(record.userId)) {
+      const userData = usersMap.get(record.userId);
+      userData.count += 1;
+      userData.name = record.name; // همیشه آخرین اسم استفاده می‌شود
+    } else {
+      // اگر جدید است، اضافه کن
+      usersMap.set(record.userId, {
+        name: record.name,
+        count: 1,
+        userId: record.userId
+      });
+    }
+  });
+
+  // تبدیل Map به آرایه
+  return Array.from(usersMap.values());
+}
+
+// +++++ تابع جدید برای دریافت تاریخچه یک کاربر خاص +++++
+export function getUserHistory(userId) {
+  const logs = getLogs();
+
+  // فیلتر کردن رکوردهای مربوط به کاربر
+  const userRecords = logs.filter((record) => record.userId === userId);
+
+  // مرتب‌سازی بر اساس زمان (از جدیدترین به قدیمی‌ترین)
+  userRecords.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+
+  return userRecords;
+}
