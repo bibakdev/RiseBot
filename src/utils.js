@@ -84,3 +84,19 @@ export function hasUserRegisteredToday(userId) {
       record.userId === userId && record.formattedDate.startsWith(today)
   );
 }
+
+// +++++ تابع جدید برای دریافت رتبه‌بندی امروز +++++
+export function getTodaysRanking() {
+  const logs = getLogs();
+  const { dateOnly } = getTehranTime(); // تاریخ امروز (مثلاً ۱۴۰۳/۰۹/۱۷)
+
+  // 1. فیلتر کردن رکوردهایی که مربوط به امروز هستند
+  const todayRecords = logs.filter((record) =>
+    record.formattedDate.startsWith(dateOnly)
+  );
+
+  // 2. مرتب‌سازی بر اساس زمان (timestamp) به صورت صعودی (زودتر = بهتر)
+  todayRecords.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+
+  return todayRecords;
+}

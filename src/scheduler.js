@@ -1,6 +1,13 @@
 import cron from 'node-cron';
 import { Markup } from 'telegraf';
-import { GROUP_CHAT_ID, TOPIC_ID, TIMEZONE } from './config.js';
+import {
+  GROUP_CHAT_ID,
+  TOPIC_ID,
+  TIMEZONE,
+  CHALLENGE_START_HOUR,
+  CHALLENGE_END_HOUR
+} from './config.js';
+import { getTodaysRanking } from './utils.js';
 
 // متغیرهای حافظه (State) برای نگهداری آیدی پیام‌ها
 let startMessageId = null;
@@ -9,7 +16,7 @@ let endMessageId = null;
 export function initCronJobs(bot) {
   // --- 1. زمان‌بندی شروع چالش (مثلا 04:00) ---
   cron.schedule(
-    '44 21 * * *',
+    CHALLENGE_START_HOUR,
     async () => {
       try {
         console.log('🔄 نوبت شروع چالش رسید...');
@@ -48,7 +55,7 @@ export function initCronJobs(bot) {
 
   // --- 2. زمان‌بندی پایان چالش (مثلا 08:00) ---
   cron.schedule(
-    '45 21 * * *',
+    CHALLENGE_END_HOUR,
     async () => {
       try {
         console.log('🛑 نوبت پایان چالش رسید...');
@@ -63,6 +70,40 @@ export function initCronJobs(bot) {
           }
           startMessageId = null;
         }
+
+        // ++++++ بخش جدید: تولید و ارسال رتبه‌بندی ++++++
+        const rankings = getTodaysRanking();
+
+        let rankingText = '';
+        if (rankings.length === 0) {
+          rankingText = '😔 امروز هیچکس در چالش شرکت نکرد!';
+        } else {
+          rankingText = '🏆 **رتبه‌بندی سحرخیزان امروز:**\n\n';
+
+          rankings.forEach((record, index) => {
+            // استخراج ساعت از تاریخ فرمت شده (قسمت دوم رشته)
+            // فرمت ذخیره شده شما: "۱۴۰۳/۰۹/۱۷, ۰۷:۳۰:۰۰"
+            // ما قسمت بعد از ویرگول را می‌خواهیم
+            let timeDisplay = record.formattedDate.split(',')[1] || 'نامشخص';
+
+            // مدال‌ها برای نفرات اول تا سوم
+            let medal = '▫️';
+            if (index === 0) medal = '🥇';
+            if (index === 1) medal = '🥈';
+            if (index === 2) medal = '🥉';
+
+            rankingText += `${medal} ${index + 1}. ${
+              record.name
+            } ⏰ ${timeDisplay.trim()}\n`;
+          });
+        }
+
+        // ارسال لیست رتبه‌بندی
+        await bot.telegram.sendMessage(GROUP_CHAT_ID, rankingText, {
+          message_thread_id: TOPIC_ID,
+          parse_mode: 'Markdown' // برای بولد شدن متن‌ها
+        });
+        // +++++++++++++++++++++++++++++++++++++++++++++++
 
         // ارسال پیام پایان
         const sentMessage = await bot.telegram.sendMessage(
