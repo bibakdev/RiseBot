@@ -41,19 +41,25 @@ export function setupHandlers(bot) {
   // });
 
   // دستور دستی
-  // bot.command('start_challenge', async (ctx) => {
-  //   try {
-  //     await bot.telegram.sendMessage(GROUP_CHAT_ID, '☀️ چالش بیداری (دستی)!', {
-  //       message_thread_id: TOPIC_ID,
-  //       ...Markup.inlineKeyboard([
-  //         Markup.button.callback('✅ من بیدارم', 'im_awake')
-  //       ])
-  //     });
-  //     console.log('پیام دستی ارسال شد.');
-  //   } catch (e) {
-  //     console.log(e);
-  //   }
-  // });
+  bot.command('start_challenge', async (ctx) => {
+    // +++++ شرط امنیتی +++++
+    if (ctx.from.id !== ADMIN_ID) {
+      return ctx.reply('⛔️ شما اجازه اجرای این دستور را ندارید.');
+    }
+    // ++++++++++++++++++++++
+
+    try {
+      await bot.telegram.sendMessage(GROUP_CHAT_ID, '☀️ چالش بیداری (دستی)!', {
+        message_thread_id: TOPIC_ID,
+        ...Markup.inlineKeyboard([
+          Markup.button.callback('✅ من بیدارم', 'im_awake')
+        ])
+      });
+      console.log('✅ پیام دستی توسط ادمین ارسال شد.');
+    } catch (e) {
+      console.log('❌ خطا در ارسال پیام دستی:', e);
+    }
+  });
 
   // 1. دستور مشاهده لیست تمام شرکت‌کنندگان (فقط ادمین)
   bot.command('users', async (ctx) => {
