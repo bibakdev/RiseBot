@@ -6,7 +6,8 @@ import {
   generateMathQuestion,
   hasUserRegisteredToday,
   getUserHistory,
-  getAllParticipants
+  getAllParticipants,
+  getTodaysRanking
 } from './utils.js';
 
 // 🧠 حافظه موقت برای نگه داشتن جواب صحیح هر کاربر
@@ -84,6 +85,50 @@ export function setupHandlers(bot) {
       parse_mode: 'HTML',
       ...Markup.inlineKeyboard(userButtons, { columns: 2 })
     });
+  });
+
+  // ++++++++ دستور جدید: مشاهده رتبه‌بندی لحظه‌ای ++++++++
+  bot.command('ranking', async (ctx) => {
+    try {
+      // دریافت لیست مرتب شده امروز از دیتابیس
+      const rankings = await getTodaysRanking();
+
+      if (rankings.length === 0) {
+        return ctx.reply('📭 امروز هنوز کسی ساعت بیداری خود را ثبت نکرده است.');
+      }
+
+      // گرفتن تاریخ امروز به شمسی برای هدر پیام
+      const dateHeader = new Intl.DateTimeFormat('fa-IR', {
+        timeZone: 'Asia/Tehran',
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long'
+      }).format(new Date());
+
+      let message = `🏆 **رتبه‌بندی سحرخیزان امروز (${dateHeader}):**\n\n`;
+
+      rankings.forEach((record, index) => {
+        // استخراج ساعت از رشته ذخیره شده
+        // فرمت دیتابیس شما: "۱۴۰۳/۰۹/۱۷, ۰۷:۳۰:۰۰"
+        const timePart = record.formattedDate.split(',')[1] || '---';
+
+        // مدال دادن به ۳ نفر اول
+        let medal = '▫️';
+        if (index === 0) medal = '🥇';
+        if (index === 1) medal = '🥈';
+        if (index === 2) medal = '🥉';
+
+        message += `${medal} **${index + 1}.** ${
+          record.name
+        } ➡️ ⏰ ${timePart.trim()}\n`;
+      });
+
+      // ارسال پیام در گروه
+      await ctx.reply(message, { parse_mode: 'Markdown' });
+    } catch (error) {
+      console.error('Ranking Command Error:', error);
+      ctx.reply('❌ خطایی در دریافت لیست رتبه‌بندی رخ داد.');
+    }
   });
 
   // 2. هندلر برای وقتی که روی دکمه اسم کاربر کلیک می‌شود
