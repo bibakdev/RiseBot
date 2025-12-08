@@ -4,12 +4,11 @@ import 'dotenv/config';
 export const BOT_TOKEN = process.env.KEY;
 
 // ⚠️ تبدیل به عدد بسیار مهم است (استفاده از Number)
-export const ADMIN_ID = Number(process.env.ADMIN_ID) || 8586178318;
+export const ADMIN_ID = Number(process.env.ADMIN_ID);
 
 // آیدی گروه و تاپیک هم باید عدد باشند
-export const GROUP_CHAT_ID =
-  Number(process.env.GROUP_CHAT_ID) || -1003469425296;
-export const TOPIC_ID = Number(process.env.TOPIC_ID) || 77;
+export const GROUP_CHAT_ID = Number(process.env.GROUP_CHAT_ID);
+export const TOPIC_ID = Number(process.env.TOPIC_ID);
 
 // مقادیر متنی با یک مقدار پیش‌فرض (Fallback)
 export const LOG_FILE = process.env.LOG_FILE || 'wake_up_log.json';
