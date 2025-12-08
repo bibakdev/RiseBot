@@ -7,7 +7,8 @@ import {
   hasUserRegisteredToday,
   getUserHistory,
   getAllParticipants,
-  getTodaysRanking
+  getTodaysRanking,
+  convertToEnglishDigits
 } from './utils.js';
 
 // 🧠 حافظه موقت برای نگه داشتن جواب صحیح هر کاربر
@@ -216,6 +217,7 @@ export function setupHandlers(bot) {
 
     const userId = ctx.from.id;
     const userText = ctx.message.text.trim();
+    userText = convertToEnglishDigits(userText); // <--- این خط جدید اضافه شد
 
     // چک میکنیم آیا کاربر منتظر جواب دادن است؟
     if (pendingAnswers.has(userId)) {
