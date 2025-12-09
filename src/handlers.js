@@ -7,8 +7,7 @@ import {
   hasUserRegisteredToday,
   getUserHistory,
   getAllParticipants,
-  getTodaysRanking,
-  convertToEnglishDigits
+  getTodaysRanking
 } from './utils.js';
 
 // 🧠 حافظه موقت برای نگه داشتن جواب صحیح هر کاربر
