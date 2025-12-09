@@ -71,6 +71,62 @@ export function generateMathQuestion() {
 }
 
 // ==========================================
+// 💌 بخش پیام‌های اختصاصی (جدید)
+// ==========================================
+
+// 1. دریافت پیام اختصاصی فعال برای یک کاربر (برای زمان ثبت بیداری)
+export async function getActiveCustomMessage(userId) {
+  try {
+    const record = await CustomMessageModel.findOne({ userId, isActive: true });
+    return record ? record.content : null; // اگر بود متن رو بده، اگر نبود null
+  } catch (e) {
+    console.error(e);
+    return null;
+  }
+}
+
+// 2. تنظیم یا آپدیت پیام اختصاصی
+export async function setCustomMessage(userId, name, content) {
+  try {
+    // اگر وجود داشت آپدیت کن، اگر نه بساز (upsert)
+    // همچنین به صورت پیش‌فرض فعالش کن
+    await CustomMessageModel.findOneAndUpdate(
+      { userId },
+      { userId, name, content, isActive: true, updatedAt: new Date() },
+      { upsert: true, new: true }
+    );
+  } catch (e) {
+    console.error('Error setting custom msg:', e);
+  }
+}
+
+// 3. دریافت لیست تمام پیام‌های اختصاصی (برای پنل ادمین)
+export async function getAllCustomMessages() {
+  return await CustomMessageModel.find().sort({ updatedAt: -1 });
+}
+
+// 4. تغییر وضعیت فعال/غیرفعال
+export async function toggleCustomMessageStatus(userId) {
+  const record = await CustomMessageModel.findOne({ userId });
+  if (record) {
+    record.isActive = !record.isActive;
+    await record.save();
+    return record.isActive;
+  }
+  return false;
+}
+
+// 5. دریافت یک رکورد خاص (برای ویرایش)
+export async function getCustomMessageRecord(userId) {
+  return await CustomMessageModel.findOne({ userId });
+}
+
+// 6. حذف پیام اختصاصی
+export async function deleteCustomMessage(userId) {
+  await CustomMessageModel.deleteOne({ userId });
+}
+
+// ==========================================
 // 💾 بخش دیتابیس (رکوردها)
 // ==========================================
 

@@ -37,8 +37,20 @@ const messageSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+const customMessageSchema = new mongoose.Schema({
+  userId: { type: Number, required: true, unique: true }, // آیدی عددی کاربر
+  name: { type: String, required: true }, // نام کاربر (برای نمایش به ادمین)
+  content: { type: String, required: true }, // متن پیام اختصاصی
+  isActive: { type: Boolean, default: true }, // وضعیت فعال/غیرفعال
+  updatedAt: { type: Date, default: Date.now }
+});
+
 // 3. ساخت مدل
 export const RecordModel = mongoose.model('WakeUpRecord', recordSchema);
 export const StateModel = mongoose.model('BotState', stateSchema);
 export const SettingModel = mongoose.model('BotSetting', settingSchema);
 export const MessageModel = mongoose.model('MotivationMsg', messageSchema);
+export const CustomMessageModel = mongoose.model(
+  'CustomMsg',
+  customMessageSchema
+);
