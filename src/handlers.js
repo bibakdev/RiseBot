@@ -242,7 +242,10 @@ export function setupHandlers(bot) {
         await saveRecord(record);
         pendingAnswers.delete(userId);
 
-        await ctx.reply(`✅ آفرین! ساعت بیداریت ثبت شد: ${timeData.timeOnly}`);
+        await ctx.reply(`فاصله‌ی بین رویا و واقعیت، دقیقاً همین لحظه‌هاییه که بقیه خوابن و تو بیداری! 💪
+به اولین برد امروزت تبریک میگم.
+
+⏰ ثبت شد: ${timeData.timeOnly}`);
       } else {
         await ctx.reply('❌ غلط بود! دوباره تلاش کن.');
       }
