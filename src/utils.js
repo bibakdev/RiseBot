@@ -170,7 +170,16 @@ export async function getRandomMessage() {
 
 // 2. افزودن پیام جدید
 export async function addMessage(text) {
-  await MessageModel.create({ content: text });
+  try {
+    const result = await MessageModel.create({ content: text });
+    console.log('✅ سند با موفقیت در دیتابیس ذخیره شد:');
+    console.log('ID:', result._id);
+    console.log('Content:', result.content);
+    console.log('-----------------------------------');
+  } catch (error) {
+    console.error('❌ خطا در لحظه ذخیره‌سازی:', error);
+    throw error; // خطا را پرتاب کن تا هندلر متوجه شود
+  }
 }
 
 // 3. دریافت همه پیام‌ها
