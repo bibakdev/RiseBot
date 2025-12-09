@@ -16,8 +16,8 @@ export const TIMEZONE = process.env.TIMEZONE || 'Asia/Tehran';
 
 // زمان‌بندی‌ها (اگر در محیط ست نشده بود، پیش‌فرض را استفاده کن)
 export const CHALLENGE_START_HOUR =
-  process.env.CHALLENGE_START_HOUR || '30 0 * * *'; // مثال
+  process.env.CHALLENGE_START_HOUR || '00 4 * * *'; // مثال
 export const CHALLENGE_END_HOUR =
-  process.env.CHALLENGE_END_HOUR || '30 4 * * *'; // مثال
+  process.env.CHALLENGE_END_HOUR || '00 8 * * *'; // مثال
 
 export const MONGO_URL = process.env.MONGO_URL;

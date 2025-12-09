@@ -22,5 +22,11 @@ const recordSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now } // زمان ثبت در دیتابیس
 });
 
+const stateSchema = new mongoose.Schema({
+  key: { type: String, required: true, unique: true }, // مثلا 'start_msg_id'
+  value: { type: Number, required: true } // آیدی پیام
+});
+
 // 3. ساخت مدل
 export const RecordModel = mongoose.model('WakeUpRecord', recordSchema);
+export const StateModel = mongoose.model('BotState', stateSchema);
