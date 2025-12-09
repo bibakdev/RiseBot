@@ -170,3 +170,16 @@ export function timeToCron(timeStr) {
   // فرمت کرون: minute hour * * *
   return `${parseInt(minute)} ${parseInt(hour)} * * *`;
 }
+
+// تبدیل فرمت کرون (30 4 * * *) به ساعت قابل خواندن (04:30)
+export function cronToTimeDisplay(cronStr) {
+  if (!cronStr) return '---';
+
+  const parts = cronStr.split(' '); // [30, 4, *, *, *]
+
+  // padStart(2, '0') باعث می‌شود اگر عدد تک رقمی بود (مثلا 4)، پشت آن صفر بگذارد (04)
+  const min = parts[0].toString().padStart(2, '0');
+  const hour = parts[1].toString().padStart(2, '0');
+
+  return `${hour}:${min}`;
+}

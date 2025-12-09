@@ -163,7 +163,9 @@ export async function loadAndStartCron(bot) {
             if (index === 0) medal = '🥇';
             if (index === 1) medal = '🥈';
             if (index === 2) medal = '🥉';
-            rankingText += `${medal} ${index + 1}. ${record.name} ⏰ ${timeDisplay.trim()}\n`;
+            rankingText += `${medal} ${index + 1}. ${
+              record.name
+            } ⏰ ${timeDisplay.trim()}\n`;
           });
         }
 
@@ -175,7 +177,7 @@ export async function loadAndStartCron(bot) {
         // ج) ارسال پیام پایان
         const sentMessage = await bot.telegram.sendMessage(
           GROUP_CHAT_ID,
-          '⛔️ زمان چالش بیداری امروز تمام شد! (فردا منتظرتیم ♥)',
+          `⛔️ زمان چالش بیداری امروز تمام شد! (فردا از ساعت ${showStart} تا ${showEnd} صبح منتظرتیم ♥)`,
           { message_thread_id: TOPIC_ID }
         );
 
@@ -188,6 +190,6 @@ export async function loadAndStartCron(bot) {
     },
     { timezone: TIMEZONE }
   );
-  
+
   console.log('✅ زمان‌بندی‌های جدید با موفقیت فعال شدند.');
 }
