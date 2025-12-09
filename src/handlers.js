@@ -217,7 +217,7 @@ export function setupHandlers(bot) {
 
     const userId = ctx.from.id;
     const userText = ctx.message.text.trim();
-    userText = convertToEnglishDigits(userText); // <--- این خط جدید اضافه شد
+    // userText = convertToEnglishDigits(userText); // <--- این خط جدید اضافه شد
 
     // چک میکنیم آیا کاربر منتظر جواب دادن است؟
     if (pendingAnswers.has(userId)) {

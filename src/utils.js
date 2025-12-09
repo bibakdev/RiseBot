@@ -146,16 +146,16 @@ export async function getUserHistory(userId) {
   }
 }
 
-export function convertToEnglishDigits(str) {
-  return str
-    .replace(/[۰٠]/g, '0')
-    .replace(/[۱١]/g, '1')
-    .replace(/[۲٢]/g, '2')
-    .replace(/[۳٣]/g, '3')
-    .replace(/[۴٤]/g, '4')
-    .replace(/[۵٥]/g, '5')
-    .replace(/[۶٦]/g, '6')
-    .replace(/[۷٧]/g, '7')
-    .replace(/[۸٨]/g, '8')
-    .replace(/[۹٩]/g, '9');
-}
+// export function convertToEnglishDigits(str) {
+//   return str
+//     .replace(/[۰٠]/g, '0')
+//     .replace(/[۱١]/g, '1')
+//     .replace(/[۲٢]/g, '2')
+//     .replace(/[۳٣]/g, '3')
+//     .replace(/[۴٤]/g, '4')
+//     .replace(/[۵٥]/g, '5')
+//     .replace(/[۶٦]/g, '6')
+//     .replace(/[۷٧]/g, '7')
+//     .replace(/[۸٨]/g, '8')
+//     .replace(/[۹٩]/g, '9');
+// }
