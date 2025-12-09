@@ -32,7 +32,13 @@ const settingSchema = new mongoose.Schema({
   value: { type: String, required: true } // مقدار متنی (مثلا '0 5 * * *')
 });
 
+const messageSchema = new mongoose.Schema({
+  content: { type: String, required: true }, // متن جمله
+  createdAt: { type: Date, default: Date.now }
+});
+
 // 3. ساخت مدل
 export const RecordModel = mongoose.model('WakeUpRecord', recordSchema);
 export const StateModel = mongoose.model('BotState', stateSchema);
 export const SettingModel = mongoose.model('BotSetting', settingSchema);
+export const MessageModel = mongoose.model('MotivationMsg', messageSchema);
