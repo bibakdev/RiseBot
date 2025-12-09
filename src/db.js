@@ -27,6 +27,12 @@ const stateSchema = new mongoose.Schema({
   value: { type: Number, required: true } // آیدی پیام
 });
 
+const settingSchema = new mongoose.Schema({
+  key: { type: String, required: true, unique: true }, // مثلا 'challenge_start'
+  value: { type: String, required: true } // مقدار متنی (مثلا '0 5 * * *')
+});
+
 // 3. ساخت مدل
 export const RecordModel = mongoose.model('WakeUpRecord', recordSchema);
 export const StateModel = mongoose.model('BotState', stateSchema);
+export const SettingModel = mongoose.model('BotSetting', settingSchema);

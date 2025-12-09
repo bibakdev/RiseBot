@@ -1,4 +1,4 @@
-import { RecordModel } from './db.js'; // ایمپورت مدل دیتابیس
+import { RecordModel, SettingModel } from './db.js'; // ایمپورت مدل دیتابیس
 
 // --- توابع کمکی (بدون تغییر، چون به دیتابیس نیاز ندارند) ---
 
@@ -144,4 +144,29 @@ export async function getUserHistory(userId) {
     console.error('Error fetching history:', e);
     return [];
   }
+}
+
+// --- توابع مدیریت تنظیمات ---
+
+// ذخیره تنظیمات
+export async function saveSetting(key, value) {
+  await SettingModel.findOneAndUpdate(
+    { key },
+    { value },
+    { upsert: true, new: true }
+  );
+}
+
+// خواندن تنظیمات (با قابلیت مقدار پیش‌فرض)
+export async function getSetting(key, defaultValue) {
+  const record = await SettingModel.findOne({ key });
+  return record ? record.value : defaultValue;
+}
+
+// تبدیل ساعت ساده (مثلا 04:30) به فرمت کرون (30 4 * * *)
+export function timeToCron(timeStr) {
+  // ورودی باید فرمت HH:MM باشد
+  const [hour, minute] = timeStr.split(':');
+  // فرمت کرون: minute hour * * *
+  return `${parseInt(minute)} ${parseInt(hour)} * * *`;
 }

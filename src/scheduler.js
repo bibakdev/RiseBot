@@ -8,25 +8,28 @@ import {
   CHALLENGE_START_HOUR,
   CHALLENGE_END_HOUR
 } from './config.js';
-import { getTodaysRanking } from './utils.js';
-import { StateModel } from './db.js'; // مدل ذخیره وضعیت در دیتابیس
+import { getTodaysRanking, getSetting } from './utils.js'; // getSetting اضافه شد
+import { StateModel } from './db.js';
 
-// --- توابع کمکی برای مدیریت وضعیت در دیتابیس ---
+// متغیرهای سراسری برای نگهداری Taskهای فعال
+// (تا بتوانیم موقع تغییر تنظیمات، قبلی‌ها را متوقف کنیم)
+let startTask = null;
+let endTask = null;
 
-// 1. ذخیره یا آپدیت آیدی پیام
+// --- توابع کمکی برای مدیریت وضعیت در دیتابیس (بدون تغییر) ---
+
 async function saveMsgId(key, msgId) {
   try {
     await StateModel.findOneAndUpdate(
       { key: key },
       { value: msgId },
-      { upsert: true, new: true } // اگر نبود بساز، اگر بود آپدیت کن
+      { upsert: true, new: true }
     );
   } catch (error) {
     console.error(`❌ خطا در ذخیره وضعیت (${key}):`, error);
   }
 }
 
-// 2. دریافت آیدی پیام
 async function getMsgId(key) {
   try {
     const record = await StateModel.findOne({ key: key });
@@ -37,7 +40,6 @@ async function getMsgId(key) {
   }
 }
 
-// 3. حذف آیدی پیام از دیتابیس (بعد از پاک کردن پیام از تلگرام)
 async function deleteMsgId(key) {
   try {
     await StateModel.deleteOne({ key: key });
@@ -48,33 +50,62 @@ async function deleteMsgId(key) {
 
 // --------------------------------------------------
 
-export function initCronJobs(bot) {
-  // --- 1. زمان‌بندی شروع چالش ---
-  cron.schedule(
-    CHALLENGE_START_HOUR,
+// تابع اصلی که در index.js صدا زده می‌شود
+export async function initCronJobs(bot) {
+  // فقط تابع لودر را صدا می‌زنیم
+  await loadAndStartCron(bot);
+}
+
+/**
+ * این تابع وظیفه دارد تسک‌های قبلی را متوقف کند،
+ * ساعت‌های جدید را از دیتابیس بخواند
+ * و تسک‌های جدید را استارت بزند.
+ * (این تابع را در دستور settings هم ایمپورت و استفاده کنید)
+ */
+export async function loadAndStartCron(bot) {
+  console.log('🔄 در حال تنظیم مجدد زمان‌بندی‌ها...');
+
+  // 1. توقف تسک‌های قبلی (اگر وجود داشته باشند)
+  if (startTask) {
+    startTask.stop();
+    startTask = null;
+  }
+  if (endTask) {
+    endTask.stop();
+    endTask = null;
+  }
+
+  // 2. دریافت ساعت‌ها از دیتابیس (اگر نبود، پیش‌فرض کانفیگ را استفاده کن)
+  // کلیدها در دیتابیس: 'challenge_start' و 'challenge_end'
+  const startCron = await getSetting('challenge_start', CHALLENGE_START_HOUR);
+  const endCron = await getSetting('challenge_end', CHALLENGE_END_HOUR);
+
+  console.log(`⏰ زمان شروع تنظیم شد روی: ${startCron}`);
+  console.log(`⏰ زمان پایان تنظیم شد روی: ${endCron}`);
+
+  // --- 3. زمان‌بندی شروع چالش ---
+  startTask = cron.schedule(
+    startCron,
     async () => {
       try {
         console.log('🔄 نوبت شروع چالش رسید...');
 
-        // الف) تلاش برای پاک کردن پیام "پایان چالش" قبلی
-        // ابتدا آیدی را از دیتابیس می‌خوانیم
+        // الف) پاک کردن پیام پایان قبلی
         const endMessageId = await getMsgId('end_msg_id');
-
         if (endMessageId) {
           try {
             await bot.telegram.deleteMessage(GROUP_CHAT_ID, endMessageId);
             console.log('🗑️ پیام "پایان چالش" قبلی پاک شد.');
-            // اگر موفق بود، از دیتابیس هم پاک می‌کنیم
             await deleteMsgId('end_msg_id');
           } catch (e) {
-            console.log('⚠️ حذف پیام پایان ناموفق بود (شاید دستی پاک شده).');
+            console.log('⚠️ حذف پیام پایان ناموفق بود.');
           }
         }
 
-        // ب) ارسال پیام جدید "شروع چالش"
+        // ب) ارسال پیام شروع
         const sentMessage = await bot.telegram.sendMessage(
           GROUP_CHAT_ID,
-          '☀️ صبح بخیر! چالش بیداری شروع شد.\n(زمان شروع و پایان چالش از 4 صبح تا 8 صبح)\nروی دکمه زیر بزن:',
+          '☀️ صبح بخیر! چالش بیداری شروع شد.\nروی دکمه زیر بزن:',
           {
             message_thread_id: TOPIC_ID,
             ...Markup.inlineKeyboard([
@@ -83,9 +114,8 @@ export function initCronJobs(bot) {
           }
         );
 
-        // ج) ذخیره آیدی پیام جدید در دیتابیس (برای پاک کردن در آینده)
+        // ج) ذخیره آیدی پیام
         await saveMsgId('start_msg_id', sentMessage.message_id);
-
         console.log(`✅ پیام شروع ارسال شد. ID: ${sentMessage.message_id}`);
       } catch (error) {
         console.log('❌ خطا در شروع چالش:', error.message);
@@ -94,31 +124,27 @@ export function initCronJobs(bot) {
     { timezone: TIMEZONE }
   );
 
-  // --- 2. زمان‌بندی پایان چالش ---
-  cron.schedule(
-    CHALLENGE_END_HOUR,
+  // --- 4. زمان‌بندی پایان چالش ---
+  endTask = cron.schedule(
+    endCron,
     async () => {
       try {
         console.log('🛑 نوبت پایان چالش رسید...');
 
-        // الف) تلاش برای پاک کردن پیام "شروع چالش"
-        // خواندن آیدی از دیتابیس
+        // الف) پاک کردن پیام شروع
         const startMessageId = await getMsgId('start_msg_id');
-
         if (startMessageId) {
           try {
             await bot.telegram.deleteMessage(GROUP_CHAT_ID, startMessageId);
             console.log('🗑️ پیام "شروع چالش" پاک شد.');
-            // حذف از دیتابیس
             await deleteMsgId('start_msg_id');
           } catch (e) {
             console.log('⚠️ حذف پیام شروع ناموفق بود.');
           }
         }
 
-        // ب) تولید و ارسال رتبه‌بندی
+        // ب) رتبه‌بندی
         const rankings = await getTodaysRanking();
-
         const dateHeader = new Intl.DateTimeFormat('fa-IR', {
           timeZone: TIMEZONE,
           weekday: 'long',
@@ -131,17 +157,13 @@ export function initCronJobs(bot) {
           rankingText = `😔 امروز (${dateHeader}) هیچکس در چالش شرکت نکرد!`;
         } else {
           rankingText = `🏆 **رتبه‌بندی سحرخیزان امروز ${dateHeader}:**\n\n`;
-
           rankings.forEach((record, index) => {
             let timeDisplay = record.formattedDate.split(',')[1] || 'نامشخص';
             let medal = '▫️';
             if (index === 0) medal = '🥇';
             if (index === 1) medal = '🥈';
             if (index === 2) medal = '🥉';
-
-            rankingText += `${medal} ${index + 1}. ${
-              record.name
-            } ⏰ ${timeDisplay.trim()}\n`;
+            rankingText += `${medal} ${index + 1}. ${record.name} ⏰ ${timeDisplay.trim()}\n`;
           });
         }
 
@@ -150,16 +172,15 @@ export function initCronJobs(bot) {
           parse_mode: 'Markdown'
         });
 
-        // ج) ارسال پیام جدید "پایان چالش"
+        // ج) ارسال پیام پایان
         const sentMessage = await bot.telegram.sendMessage(
           GROUP_CHAT_ID,
-          '⛔️ زمان چالش بیداری امروز تمام شد! (4 صبح چالش شروع میشه منتظر باش ♥)',
+          '⛔️ زمان چالش بیداری امروز تمام شد! (فردا منتظرتیم ♥)',
           { message_thread_id: TOPIC_ID }
         );
 
-        // د) ذخیره آیدی پیام پایان در دیتابیس
+        // د) ذخیره آیدی پیام
         await saveMsgId('end_msg_id', sentMessage.message_id);
-
         console.log(`✅ پیام پایان ارسال شد. ID: ${sentMessage.message_id}`);
       } catch (error) {
         console.log('❌ خطا در پایان چالش:', error.message);
@@ -167,4 +188,6 @@ export function initCronJobs(bot) {
     },
     { timezone: TIMEZONE }
   );
+  
+  console.log('✅ زمان‌بندی‌های جدید با موفقیت فعال شدند.');
 }
