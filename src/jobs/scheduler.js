@@ -1,4 +1,4 @@
-// scheduler.js
+// src/jobs/scheduler.js
 import cron from 'node-cron';
 import { Markup } from 'telegraf';
 import {
@@ -7,42 +7,20 @@ import {
   TIMEZONE,
   CHALLENGE_START_HOUR,
   CHALLENGE_END_HOUR
-} from './config.js';
-// 👇 تغییر مهم 1: ایمپورت کردن تابع تبدیل ساعت
-import { getTodaysRanking, getSetting, cronToTimeDisplay } from './utils.js';
-import { StateModel } from './db.js';
+} from '../config/config.js';
+
+// ایمپورت سرویس‌های جدید
+import {
+  getSetting,
+  saveMsgId,
+  getMsgId,
+  deleteMsgId
+} from '../services/settingService.js';
+import { getTodaysRanking } from '../services/recordService.js';
+import { cronToTimeDisplay } from '../utils/timeUtils.js';
 
 let startTask = null;
 let endTask = null;
-
-// --- توابع کمکی دیتابیس (بدون تغییر) ---
-async function saveMsgId(key, msgId) {
-  try {
-    await StateModel.findOneAndUpdate(
-      { key },
-      { value: msgId },
-      { upsert: true, new: true }
-    );
-  } catch (e) {
-    console.error(e);
-  }
-}
-async function getMsgId(key) {
-  try {
-    const r = await StateModel.findOne({ key });
-    return r ? r.value : null;
-  } catch (e) {
-    return null;
-  }
-}
-async function deleteMsgId(key) {
-  try {
-    await StateModel.deleteOne({ key });
-  } catch (e) {
-    console.error(e);
-  }
-}
-// ----------------------------------------
 
 export async function initCronJobs(bot) {
   await loadAndStartCron(bot);
@@ -150,7 +128,6 @@ export async function loadAndStartCron(bot) {
           parse_mode: 'Markdown'
         });
 
-        // 👇 تغییر مهم 2: تعریف متغیرهای نمایش ساعت قبل از استفاده
         const showStart = cronToTimeDisplay(startCron);
         const showEnd = cronToTimeDisplay(endCron);
 
@@ -163,7 +140,6 @@ export async function loadAndStartCron(bot) {
         await saveMsgId('end_msg_id', sentMessage.message_id);
         console.log(`✅ پیام پایان ارسال شد.`);
       } catch (error) {
-        // اگر اینجا خطایی باشد، در کنسول چاپ می‌شود
         console.log('❌ خطا در پایان چالش:', error);
       }
     },

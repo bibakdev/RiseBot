@@ -1,20 +1,17 @@
-// customHandlers.js
+// src/handlers/customHandlers.js
 import { Markup } from 'telegraf';
+import * as customService from '../services/customMsgService.js';
+import * as recordService from '../services/recordService.js';
+
+// ایمپورت‌های مستقیم برای استفاده در تابع هندلر متن
+import { setCustomMessage } from '../services/customMsgService.js';
 import {
-  getAllParticipants,
-  setCustomMessage,
-  getAllCustomMessages,
-  getCustomMessageRecord,
-  toggleCustomMessageStatus,
-  deleteCustomMessage,
-  getUserHistory
-} from './utils.js';
+  getUserHistory,
+  getAllParticipants
+} from '../services/recordService.js';
 
 /**
  * راه‌اندازی هندلرهای مربوط به پیام‌های اختصاصی
- * @param {Object} bot - اینستنس اصلی ربات
- * @param {Map} adminState - وضعیت ادمین (برای مدیریت استیت‌ها)
- * @param {Map} editCache - کش موقت (برای ذخیره آیدی کاربر هدف)
  */
 export function setupCustomHandlers(bot, adminState, editCache) {
   // 1. منوی اصلی پیام‌های اختصاصی
@@ -47,7 +44,6 @@ export function setupCustomHandlers(bot, adminState, editCache) {
       });
     }
 
-    // نمایش 30 نفر اول
     const buttons = users.slice(0, 30).map((u) => {
       return [Markup.button.callback(u.name, `sel_cust_${u.userId}`)];
     });
@@ -67,7 +63,7 @@ export function setupCustomHandlers(bot, adminState, editCache) {
     const targetUserId = Number(ctx.match[1]);
 
     adminState.set(ctx.from.id, 'SET_CUSTOM_MSG');
-    editCache.set(ctx.from.id, targetUserId); // ذخیره آیدی کاربر هدف
+    editCache.set(ctx.from.id, targetUserId);
 
     await ctx.reply(`✍️ لطفاً متن پیام اختصاصی برای این کاربر را بفرستید:`);
     await ctx.answerCbQuery();
@@ -75,7 +71,7 @@ export function setupCustomHandlers(bot, adminState, editCache) {
 
   // 4. لیست پیام‌های اختصاصی ثبت شده
   bot.action('cmd_list_custom', async (ctx) => {
-    const customMsgs = await getAllCustomMessages();
+    const customMsgs = await customService.getAllCustomMessages();
     if (customMsgs.length === 0) {
       return ctx.answerCbQuery('📭 لیست خالی است.', { show_alert: true });
     }
@@ -103,7 +99,7 @@ export function setupCustomHandlers(bot, adminState, editCache) {
   // 5. مدیریت یک پیام اختصاصی خاص
   bot.action(/^mng_cust_(\d+)$/, async (ctx) => {
     const targetUserId = Number(ctx.match[1]);
-    const record = await getCustomMessageRecord(targetUserId);
+    const record = await customService.getCustomMessageRecord(targetUserId);
 
     if (!record) {
       return ctx.answerCbQuery('یافت نشد!', { show_alert: true });
@@ -135,13 +131,12 @@ export function setupCustomHandlers(bot, adminState, editCache) {
   // 6. تغییر وضعیت (Toggle)
   bot.action(/^tog_cust_(\d+)$/, async (ctx) => {
     const targetUserId = Number(ctx.match[1]);
-    const newStatus = await toggleCustomMessageStatus(targetUserId);
+    const newStatus = await customService.toggleCustomMessageStatus(
+      targetUserId
+    );
     await ctx.answerCbQuery(newStatus ? '✅ فعال شد' : '❌ غیرفعال شد');
 
-    // رفرش کردن صفحه (بازگشت به منوی مدیریت همان کاربر)
-    // برای سادگی کاربر را به لیست برمی‌گردانیم یا دستی دکمه‌ها را آپدیت می‌کنیم
-    // اینجا دستی دکمه‌ها را برای رفرش می‌سازیم:
-    const record = await getCustomMessageRecord(targetUserId);
+    const record = await customService.getCustomMessageRecord(targetUserId);
     if (record) {
       const statusText = record.isActive ? '🟢 فعال' : '🔴 غیرفعال';
       await ctx
@@ -176,7 +171,7 @@ export function setupCustomHandlers(bot, adminState, editCache) {
   // 7. حذف پیام اختصاصی
   bot.action(/^del_cust_(\d+)$/, async (ctx) => {
     const targetUserId = Number(ctx.match[1]);
-    await deleteCustomMessage(targetUserId);
+    await customService.deleteCustomMessage(targetUserId);
     await ctx.answerCbQuery('🗑 حذف شد.');
     await ctx.editMessageText(
       '✅ پیام اختصاصی حذف شد.',
@@ -188,8 +183,7 @@ export function setupCustomHandlers(bot, adminState, editCache) {
 }
 
 /**
- * این تابع جداگانه وظیفه پردازش متنی که ادمین برای پیام اختصاصی فرستاده را دارد
- * و باید در هندلر اصلی Text صدا زده شود.
+ * هندلر متن ورودی پیام اختصاصی
  */
 export async function handleCustomMsgInput(
   ctx,
@@ -200,7 +194,6 @@ export async function handleCustomMsgInput(
 ) {
   const targetUserId = editCache.get(userId);
   if (targetUserId) {
-    // تلاش برای پیدا کردن نام کاربر از تاریخچه
     const records = await getUserHistory(targetUserId);
     const targetName =
       records.length > 0 ? records[0].name : `User ${targetUserId}`;
