@@ -43,6 +43,16 @@ export function setupUserHandlers(bot) {
     });
   });
 
+  function escapeHtml(text) {
+    if (!text) return '';
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
   // دستور مشاهده رتبه‌بندی روزانه
   bot.command('ranking', async (ctx) => {
     try {
@@ -57,18 +67,29 @@ export function setupUserHandlers(bot) {
         month: 'long'
       }).format(new Date());
 
-      let message = `🏆 **رتبه‌بندی سحرخیزان امروز (${dateHeader}):**\n\n`;
+      // استفاده از HTML به جای Markdown
+      let message = `🏆 <b>رتبه‌بندی سحرخیزان امروز (${dateHeader}):</b>\n\n`;
+
       rankings.forEach((record, index) => {
         const timePart = record.formattedDate.split(',')[1] || '---';
         let medal =
           index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '▫️';
-        message += `${medal} **${index + 1}.** ${
-          record.name
-        } ➡️ ⏰ ${timePart.trim()}\n`;
+
+        // نام را Escape می‌کنیم تا تگ‌های HTML خراب نشوند
+        const safeName = escapeHtml(record.name);
+
+        message += `${medal} <b>${
+          index + 1
+        }.</b> ${safeName} ➡️ ⏰ ${timePart.trim()}\n`;
       });
-      await ctx.reply(message, { parse_mode: 'Markdown' });
+
+      await ctx.reply(message, { parse_mode: 'HTML' });
     } catch (error) {
       console.error('Ranking Command Error:', error);
+      // ارسال پیام خطا به کاربر تا متوجه شوید مشکل چیست
+      await ctx.reply(
+        '❌ خطایی در نمایش رتبه‌بندی رخ داد. لطفاً لاگ‌ها را چک کنید.'
+      );
     }
   });
 
