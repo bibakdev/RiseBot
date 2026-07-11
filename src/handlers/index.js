@@ -3,13 +3,17 @@ import { setupCustomHandlers, handleCustomMsgInput } from './customHandlers.js';
 import { setupAdminHandlers } from './adminHandlers.js';
 import { setupUserHandlers } from './userHandlers.js';
 import { adminState, editCache, pendingAnswers } from '../core/state.js';
-import { ADMIN_ID } from '../config/config.js';
+import { ADMIN_ID, GROUP_CHAT_ID, TOPIC_ID } from '../config/config.js';
 import * as settingService from '../services/settingService.js';
 import * as msgService from '../services/messageService.js';
 import * as recordService from '../services/recordService.js';
 import * as customService from '../services/customMsgService.js';
 import { loadAndStartCron } from '../jobs/scheduler.js';
-import { timeToCron, getTehranTime } from '../utils/timeUtils.js';
+import {
+  timeToCron,
+  getTehranTime,
+  getTodayHeader
+} from '../utils/timeUtils.js';
 
 export function setupAllHandlers(bot) {
   // 1. راه‌اندازی ماژول‌های جداگانه
@@ -81,18 +85,63 @@ export function setupAllHandlers(bot) {
       const correctAnswer = pendingAnswers.get(userId);
       if (text === correctAnswer) {
         const timeData = getTehranTime();
+        const fullName =
+          `${ctx.from.first_name} ${ctx.from.last_name || ''}`.trim();
+
+        // 1. ثبت رکورد کاربر
         await recordService.saveRecord({
           userId: userId,
-          name: `${ctx.from.first_name} ${ctx.from.last_name || ''}`.trim(),
+          name: fullName,
           timestamp: timeData.iso,
           formattedDate: timeData.formatted
         });
         pendingAnswers.delete(userId);
 
-        // انتخاب پیام: اول اختصاصی، اگر نبود عمومی
-        const customContent = await customService.getActiveCustomMessage(
-          userId
-        );
+        // 2. ویرایش پیام اصلی گروه و افزودن لاگ
+        try {
+          const startMsgId = await settingService.getMsgId('start_msg_id');
+          if (startMsgId) {
+            const todaysRecords = await recordService.getTodaysRanking();
+            const todayStr = getTodayHeader();
+
+            // بازسازی متن پیام از صفر
+            let newText = `☀️ چالش بیداری\n\n🗓 **${todayStr}**\n\n`;
+
+            // چسباندن لاگ‌ها
+            todaysRecords.forEach((r) => {
+              const timeDisplay =
+                r.formattedDate.split(',')[1] ||
+                r.formattedDate.split(' ')[1] ||
+                '---';
+              newText += `🔹 **${r.name}** ساعت ${timeDisplay.trim()} بیدار شد\n`;
+            });
+
+            // ویرایش پیام به همراه قرار دادن مجدد دکمه
+            await ctx.telegram.editMessageText(
+              GROUP_CHAT_ID,
+              startMsgId,
+              null,
+              newText,
+              {
+                parse_mode: 'Markdown',
+                reply_markup: {
+                  inline_keyboard: [
+                    [{ text: '✅ من بیدارم', callback_data: 'im_awake' }]
+                  ]
+                }
+              }
+            );
+          }
+        } catch (updateErr) {
+          console.error(
+            '❌ خطا در آپدیت پیام گروه (ممکن است پیام یافت نشده باشد):',
+            updateErr
+          );
+        }
+
+        // 3. انتخاب پیام: اول اختصاصی، اگر نبود عمومی
+        const customContent =
+          await customService.getActiveCustomMessage(userId);
 
         let replyMessage;
         if (customContent) {
@@ -101,6 +150,7 @@ export function setupAllHandlers(bot) {
           replyMessage = await msgService.getRandomMessage();
         }
 
+        // 4. ارسال پیام تایید و انگیزشی به پی‌وی کاربر
         await ctx.reply(
           `${replyMessage}\n\n⏰ ساعت ثبت شد: ${timeData.timeOnly}`
         );

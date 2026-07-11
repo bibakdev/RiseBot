@@ -9,18 +9,29 @@ import {
   getAllParticipants,
   getTodaysRanking
 } from '../services/recordService.js';
+import { getTodayHeader } from '../utils/timeUtils.js';
+import { saveMsgId } from '../services/settingService.js';
 
 export function setupUserHandlers(bot) {
   // دستور دستی شروع چالش (ادمین) - اما چون مربوط به فلو چالش است اینجا قرار دادیم
   bot.command('start_challenge', async (ctx) => {
     if (ctx.from.id !== ADMIN_ID) return ctx.reply('⛔️ دسترسی ندارید.');
     try {
-      await bot.telegram.sendMessage(GROUP_CHAT_ID, '☀️ چالش بیداری (دستی)!', {
-        message_thread_id: TOPIC_ID,
-        ...Markup.inlineKeyboard([
-          Markup.button.callback('✅ من بیدارم', 'im_awake')
-        ])
-      });
+      const todayStr = getTodayHeader();
+      const sentMessage = await bot.telegram.sendMessage(
+        GROUP_CHAT_ID,
+        `☀️ چالش بیداری (شروع دستی) \n\n🗓 **${todayStr}**\n`,
+        {
+          message_thread_id: TOPIC_ID,
+          parse_mode: 'Markdown',
+          ...Markup.inlineKeyboard([
+            Markup.button.callback('✅ من بیدارم', 'im_awake')
+          ])
+        }
+      );
+
+      // ذخیره آیدی پیام تا با جواب دادن بقیه، همین پیام آپدیت بشه
+      await saveMsgId('start_msg_id', sentMessage.message_id);
       console.log('✅ پیام دستی توسط ادمین ارسال شد.');
     } catch (e) {
       console.log('❌ خطا در ارسال پیام دستی:', e);

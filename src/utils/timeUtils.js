@@ -1,3 +1,4 @@
+// src/utils/timeUtils.js
 export function getTehranTime() {
   const now = new Date();
   const fullFormatter = new Intl.DateTimeFormat('fa-IR', {
@@ -43,4 +44,20 @@ export function cronToTimeDisplay(cronStr) {
   const min = parts[0].toString().padStart(2, '0');
   const hour = parts[1].toString().padStart(2, '0');
   return `${hour}:${min}`;
+}
+
+export function getTodayHeader() {
+  const now = new Date();
+  const weekday = new Intl.DateTimeFormat('fa-IR', {
+    timeZone: 'Asia/Tehran',
+    weekday: 'long'
+  }).format(now);
+  const date = new Intl.DateTimeFormat('fa-IR', {
+    timeZone: 'Asia/Tehran',
+    calendar: 'persian',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric'
+  }).format(now);
+  return `${weekday} ${date}`;
 }

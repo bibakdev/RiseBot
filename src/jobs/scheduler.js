@@ -17,7 +17,7 @@ import {
   deleteMsgId
 } from '../services/settingService.js';
 import { getTodaysRanking } from '../services/recordService.js';
-import { cronToTimeDisplay } from '../utils/timeUtils.js';
+import { cronToTimeDisplay, getTodayHeader } from '../utils/timeUtils.js';
 
 let startTask = null;
 let endTask = null;
@@ -58,11 +58,13 @@ export async function loadAndStartCron(bot) {
           } catch (e) {}
         }
 
+        const todayStr = getTodayHeader();
         const sentMessage = await bot.telegram.sendMessage(
           GROUP_CHAT_ID,
-          '☀️ صبح بخیر! چالش بیداری شروع شد.\nروی دکمه زیر بزن:',
+          `☀️ چالش بیداری شروع شد.\n\n🗓 **${todayStr}**\n`,
           {
             message_thread_id: TOPIC_ID,
+            parse_mode: 'Markdown',
             ...Markup.inlineKeyboard([
               Markup.button.callback('✅ من بیدارم', 'im_awake')
             ])
@@ -113,10 +115,10 @@ export async function loadAndStartCron(bot) {
               index === 0
                 ? '🥇'
                 : index === 1
-                ? '🥈'
-                : index === 2
-                ? '🥉'
-                : '▫️';
+                  ? '🥈'
+                  : index === 2
+                    ? '🥉'
+                    : '▫️';
             rankingText += `${medal} ${index + 1}. ${
               record.name
             } ⏰ ${timeDisplay.trim()}\n`;
